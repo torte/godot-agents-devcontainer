@@ -314,6 +314,7 @@ You can work on several Godot games at once, each in its own devcontainer instan
 | `npm run bridge:start`                | Manually start host-side port bridge (Linux only; no-op on macOS/Windows)              |
 | `npm run bridge:stop`                 | Manually stop the port bridge (Linux only)                                             |
 | `npm run bridge:status`               | Show whether host-side bridge relays are listening                                     |
+| `npm run doctor`                      | Check that the running container matches the optional switches in `.env` (audio, speech, Blender, rendering, ...) and say how to fix a mismatch |
 | `npm run bridge:doctor`               | End-to-end health check: Godot ports, host bridge, container-side relay, addon version |
 | `npm run doctor:render`               | Render a test frame under Xvfb and report which device drew it (needs RENDER_OPENGL=on) |
 | `npm run claude`                      | Launch Claude Code with `--dangerously-skip-permissions`                               |
