@@ -227,22 +227,21 @@ RUN case "$(echo "$AUDIO_STEMS" | tr '[:upper:]' '[:lower:]')" in \
 #   AUDIO_STEMS). Speaks with nonverbal cues ([gasps], [laughs], [sighs]) and
 #   less read-aloud delivery than Kokoro, but slower and less predictable. The
 #   suno/bark-small weights and voice presets are fetched at build time into
-#   HF_HOME, so generation works offline; the download retries, since Hugging
-#   Face rate-limits anonymous clients on its many small preset files. About
-#   2 GB.
+#   the node user's default Hugging Face cache, next to Headroom's models (so
+#   no global HF_HOME), and generation works offline. The download retries:
+#   Hugging Face rate-limits anonymous clients on the many small preset
+#   files. About 2 GB.
 ARG BARK=off
 ARG TRANSFORMERS_VERSION=4.56.2
-ENV HF_HOME=/opt/huggingface
 RUN case "$(echo "$BARK" | tr '[:upper:]' '[:lower:]')" in \
     on) pip3 install --no-cache-dir --break-system-packages --index-url https://download.pytorch.org/whl/cpu \
         "torch==${TORCH_VERSION}" \
       && pip3 install --no-cache-dir --break-system-packages soundfile "transformers==${TRANSFORMERS_VERSION}" \
-      && mkdir -p "$HF_HOME" \
       && for i in 1 2 3; do \
-           python3 -c "from huggingface_hub import snapshot_download; snapshot_download('suno/bark-small')" && break; \
+           HF_HOME=/home/node/.cache/huggingface python3 -c "from huggingface_hub import snapshot_download; snapshot_download('suno/bark-small')" && break; \
            [ "$i" = 3 ] && exit 1; sleep 60; \
          done \
-      && chown -R node:node "$HF_HOME" ;; \
+      && chown -R node:node /home/node/.cache ;; \
     off|"") echo "Bark disabled (BARK=off), skipping install" ;; \
     *) echo "Unknown BARK '$BARK' (expected on or off)" >&2; exit 1 ;; \
   esac

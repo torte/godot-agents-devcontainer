@@ -234,7 +234,7 @@ relying on them:
   Presets `v2/en_speaker_0` to `9` (other languages too, `v2/de_speaker_0`
   and so on). Takes vary a lot: render several seeds and let the user pick.
   A short line takes about 45 s on the CPU. The weights are in the
-  image (`$HF_HOME`).
+  image (`~/.cache/huggingface`).
 
 `bash ~/.devcontainer/audio-smoke.sh` renders a working example with every
 installed tool; read it for starting points.
