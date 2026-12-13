@@ -1,6 +1,6 @@
 #!/bin/bash
 # Smoke test for the optional audio tooling (build args AUDIO / AUDIO_MUSIC /
-# SPEECH / AUDIO_STEMS / BARK).
+# SPEECH / AUDIO_STEMS).
 # Renders a few sounds with every installed tool and checks the results are
 # real, non-silent audio. Parts whose gate is off are reported as SKIP.
 # Usage: bash ~/.devcontainer/audio-smoke.sh [output_dir]
@@ -175,29 +175,6 @@ if command -v demucs >/dev/null; then
   fi
 else
   skip "stem separation (built with AUDIO_STEMS=off)"
-fi
-
-# --- BARK: expressive speech ----------------------------------------------
-if python3 -c "from transformers import BarkModel" 2>/dev/null; then
-  if python3 - "$OUT/bark.wav" >/dev/null 2>&1 <<'EOF'
-import sys, torch, soundfile as sf
-from huggingface_hub import snapshot_download
-from transformers import AutoProcessor, BarkModel
-torch.manual_seed(1)
-processor = AutoProcessor.from_pretrained("suno/bark-small")
-processor.speaker_embeddings["repo_or_path"] = snapshot_download("suno/bark-small")
-model = BarkModel.from_pretrained("suno/bark-small")
-inputs = processor("[gasps] Oh no!", voice_preset="v2/en_speaker_6")
-audio = model.generate(**inputs).cpu().numpy().squeeze()
-sf.write(sys.argv[1], audio, model.generation_config.sample_rate)
-EOF
-  then
-    if check_audio "$OUT/bark.wav"; then pass "bark-small -> bark.wav"; else fail "bark-small -> bark.wav"; fi
-  else
-    fail "bark-small -> bark.wav"
-  fi
-else
-  skip "expressive speech (built with BARK=off)"
 fi
 
 echo "Outputs in $OUT"

@@ -221,31 +221,6 @@ RUN case "$(echo "$AUDIO_STEMS" | tr '[:upper:]' '[:lower:]')" in \
     *) echo "Unknown AUDIO_STEMS '$AUDIO_STEMS' (expected on or off)" >&2; exit 1 ;; \
   esac
 
-# Optional expressive text to speech (see README "Optional: audio tools"), off
-# by default.
-# - BARK=on: Bark (MIT) through transformers, on CPU-only torch (the same pin as
-#   AUDIO_STEMS). Speaks with nonverbal cues ([gasps], [laughs], [sighs]) and
-#   less read-aloud delivery than Kokoro, but slower and less predictable. The
-#   suno/bark-small weights and voice presets are fetched at build time into
-#   the node user's default Hugging Face cache, next to Headroom's models (so
-#   no global HF_HOME), and generation works offline. The download retries:
-#   Hugging Face rate-limits anonymous clients on the many small preset
-#   files. About 2 GB.
-ARG BARK=off
-ARG TRANSFORMERS_VERSION=4.56.2
-RUN case "$(echo "$BARK" | tr '[:upper:]' '[:lower:]')" in \
-    on) pip3 install --no-cache-dir --break-system-packages --index-url https://download.pytorch.org/whl/cpu \
-        "torch==${TORCH_VERSION}" \
-      && pip3 install --no-cache-dir --break-system-packages soundfile "transformers==${TRANSFORMERS_VERSION}" \
-      && for i in 1 2 3; do \
-           HF_HOME=/home/node/.cache/huggingface python3 -c "from huggingface_hub import snapshot_download; snapshot_download('suno/bark-small')" && break; \
-           [ "$i" = 3 ] && exit 1; sleep 60; \
-         done \
-      && chown -R node:node /home/node/.cache ;; \
-    off|"") echo "Bark disabled (BARK=off), skipping install" ;; \
-    *) echo "Unknown BARK '$BARK' (expected on or off)" >&2; exit 1 ;; \
-  esac
-
 # Optional headless Blender for scripted modelling and export
 # (`blender --background --python x.py`; see README "Optional: headless
 # Blender"). Off by default: the official LTS build adds about 1 GB. Debian's

@@ -161,7 +161,7 @@ The container includes tools for programmatic asset creation:
 
 ### Audio (optional)
 
-Five build switches add audio tooling; all default to off, so check before
+Four build switches add audio tooling; all default to off, so check before
 relying on them:
 
 - `AUDIO=on` (check: `python3 -c "import pedalboard"`): numpy/scipy for
@@ -213,28 +213,6 @@ relying on them:
   torchaudio prints deprecation warnings while saving; they are harmless. The
   stems are estimates that bleed into each other: check them with the
   spectrogram below before relying on one.
-- `BARK=on` (check: `python3 -c "from transformers import BarkModel"`):
-  expressive text to speech with [Bark](https://github.com/suno-ai/bark)
-  (`suno/bark-small`, MIT, 24 kHz output, CPU), less read-aloud than Kokoro:
-  ```python
-  import torch, soundfile as sf
-  from huggingface_hub import snapshot_download
-  from transformers import AutoProcessor, BarkModel
-  torch.manual_seed(1)  # Bark samples: the seed picks the take
-  processor = AutoProcessor.from_pretrained("suno/bark-small")
-  # its voice presets point at another repo; use the local copy
-  processor.speaker_embeddings["repo_or_path"] = snapshot_download("suno/bark-small")
-  model = BarkModel.from_pretrained("suno/bark-small")
-  inputs = processor("[gasps] Oh no! AAAH!", voice_preset="v2/en_speaker_6")
-  audio = model.generate(**inputs).cpu().numpy().squeeze()
-  sf.write("line.wav", audio, model.generation_config.sample_rate)
-  ```
-  Cues in the text: `[laughs]`, `[laughter]`, `[sighs]`, `[gasps]`,
-  `[clears throat]`, `...` or `-` for hesitation, CAPITALS for emphasis.
-  Presets `v2/en_speaker_0` to `9` (other languages too, `v2/de_speaker_0`
-  and so on). Takes vary a lot: render several seeds and let the user pick.
-  A short line takes about 45 s on the CPU. The weights are in the
-  image (`~/.cache/huggingface`).
 
 `bash ~/.devcontainer/audio-smoke.sh` renders a working example with every
 installed tool; read it for starting points.

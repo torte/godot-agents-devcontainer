@@ -11,7 +11,6 @@
       "AUDIO_MUSIC": "${localEnv:AUDIO_MUSIC:off}",
       "SPEECH": "${localEnv:SPEECH:off}",
       "AUDIO_STEMS": "${localEnv:AUDIO_STEMS:off}",
-      "BARK": "${localEnv:BARK:off}",
       "BLENDER": "${localEnv:BLENDER:off}",
       "EXPORT_TEMPLATES": "${localEnv:EXPORT_TEMPLATES:off}",
       "RENDER_OPENGL": "${localEnv:RENDER_OPENGL:off}",

@@ -407,7 +407,7 @@ The container includes tools that Claude Code can use to generate and manipulate
 
 ### Optional: audio tools
 
-For procedural sound effects, music, speech and stem separation, five
+For procedural sound effects, music, speech and stem separation, four
 independent switches in `.env` install extra audio tooling. All are **off by default** because of
 the image size they add. The agent renders sounds to files in your project. It cannot
 hear them, so it checks its work with spectrogram images and loudness stats,
@@ -419,14 +419,12 @@ and you do the actual listening.
 | `AUDIO_MUSIC=on`   | Music: mido (write MIDI), [FluidSynth](https://www.fluidsynth.org/) (render MIDI), soundfonts [FluidR3_GM](https://packages.debian.org/bookworm/fluid-soundfont-gm) and [GeneralUser GS](https://github.com/mrbumpy409/GeneralUser-GS) in `/usr/share/sounds/sf2/`                                  | ~350 MB |
 | `SPEECH=on`        | Speech: [espeak-ng](https://github.com/espeak-ng/espeak-ng) (robotic, many languages, SSML; sings with librosa pitch shifting from `AUDIO=on`) and [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) via [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) (natural voices, Apache-2.0, fast on CPU), model in `/opt/kokoro/` | ~450 MB |
 | `AUDIO_STEMS=on`   | Stems: [Demucs](https://github.com/facebookresearch/demucs) (MIT) splits a finished mix into drums, bass, vocals and other, on CPU-only [PyTorch](https://pytorch.org/); the `htdemucs` model is fetched at build time into `/opt/torch` | ~900 MB |
-| `BARK=on`          | Expressive speech: [Bark](https://github.com/suno-ai/bark) (MIT) through [transformers](https://github.com/huggingface/transformers), on CPU-only PyTorch; nonverbal cues (`[gasps]`, `[laughs]`, `[sighs]`), less read-aloud than Kokoro but slower; `suno/bark-small` is fetched at build time into `~/.cache/huggingface` | ~2 GB |
 
 ```bash
 AUDIO=on
 AUDIO_MUSIC=on
 SPEECH=on
 AUDIO_STEMS=on
-BARK=on
 ```
 
 ```bash
