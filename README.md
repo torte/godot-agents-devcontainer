@@ -1,6 +1,6 @@
 # Godot Agents Devcontainer for Indie Developers
 
-A devcontainer setup that runs [Claude Code](https://claude.ai/claude-code) and [OpenCode](https://opencode.ai) with two Godot MCP servers for AI-assisted Godot game development.
+A devcontainer setup that runs [Claude Code](https://claude.ai/claude-code), [OpenCode](https://opencode.ai), [Codex](https://github.com/openai/codex) and the [Antigravity CLI](https://antigravity.google) with two Godot MCP servers for AI-assisted Godot game development.
 
 Ideal for indie or solo game developers, which simply would like solid tooling without wanting to run an entire game studio using AI.
 
@@ -8,6 +8,7 @@ Ideal for indie or solo game developers, which simply would like solid tooling w
 
 - **Claude Code CLI** running with `--dangerously-skip-permissions` inside a sandboxed container
 - **[OpenCode](https://opencode.ai)** — Alternative AI coding agent with multi-provider support (OpenAI, Anthropic, Google, local models, etc.)
+- **[Codex](https://github.com/openai/codex)** (OpenAI, GPT models) and the **[Antigravity CLI](https://antigravity.google)** (`agy`, Google, Gemini models) — run with approvals off, like Claude Code. See [Using Codex and the Antigravity CLI](#using-codex-and-the-antigravity-cli)
 - **[godot-mcp](https://github.com/satelliteoflove/godot-mcp)** — Full Godot editor integration (21 tools, 86 actions): scene and node editing, resource and animation authoring, plus a full playtesting loop — run the game, inject input, screenshot it, step the game clock, and read live runtime state
 - **[minimal-godot-mcp](https://github.com/ryanmazzolini/minimal-godot-mcp)** — LSP-based diagnostics (4 tools): GDScript error checking, workspace scanning, console output
 - **`auto_reload` addon** — reloads the open scene and its scripts within ~1s of an external change, so files written from inside the container show up in the editor without a manual reload ([vendored from GoPeak](https://github.com/HaD0Yun/Doyunha-Gopeak), MIT)
@@ -61,8 +62,8 @@ GODOT_PROJECT_PATH=/home/you/projects/my-godot-game
 # Default: $HOME/.claude (standard Claude Code setup)
 CLAUDE_USER_CONFIG_DIR=$HOME/.claude
 
-# Optional: Godot headless CLI version (default: 4.7.2)
-# GODOT_VERSION=4.7.2
+# Optional: Godot headless CLI version (default: 4.8)
+# GODOT_VERSION=4.8
 
 # Optional: in-container rendering (on/off, default off) and which graphics
 # API `godot-render` uses. See "Optional: rendering in the container" below.
@@ -322,6 +323,12 @@ You can work on several Godot games at once, each in its own devcontainer instan
 | `npm run claude:prompt -- "prompt"`   | Run a one-shot prompt                                                                  |
 | `npm run opencode`                    | Launch OpenCode TUI                                                                    |
 | `npm run opencode:prompt -- "prompt"` | Run a one-shot prompt with OpenCode                                                    |
+| `npm run codex`                       | Launch Codex with `--dangerously-bypass-approvals-and-sandbox`                         |
+| `npm run codex:resume`                | Pick a previous Codex session to resume                                                |
+| `npm run codex:prompt -- "prompt"`    | Run a one-shot prompt with Codex (`codex exec`)                                        |
+| `npm run agy`                         | Launch the Antigravity CLI with `--dangerously-skip-permissions`                       |
+| `npm run agy:resume`                  | Continue the most recent Antigravity CLI conversation                                  |
+| `npm run agy:prompt -- "prompt"`      | Run a one-shot prompt with the Antigravity CLI (`agy -p`)                              |
 | `npm run install-godot-addon`         | Install godot-mcp addon into the Godot project                                         |
 
 > **Note:** `npm up` is a built-in npm alias for `npm update`. Always use `npm run up` (with `run`) to start the container.
@@ -499,7 +506,7 @@ build can be exported but not run.
 
 ## Godot Headless CLI
 
-The container includes the Godot engine binary (v4.7.2 by default), usable via `godot --headless` for:
+The container includes the Godot engine binary (v4.8 by default), usable via `godot --headless` for:
 
 - **Running scenes**: `godot --headless --path /workspace -s res://script.gd`
 - **Automated testing**: Run test frameworks like GUT or GdUnit4 from the command line
@@ -628,6 +635,44 @@ To change the default model, create or edit `opencode.json` in your Godot projec
 ```
 
 See the [OpenCode documentation](https://opencode.ai/docs/providers/) for the full list of supported providers and models.
+
+## Using Codex and the Antigravity CLI
+
+[Codex](https://github.com/openai/codex) (OpenAI) and the
+[Antigravity CLI](https://antigravity.google) (`agy`, Google) are installed in
+the image as well and run like Claude Code: every prompt for approval is off,
+since the container is the sandbox.
+
+```bash
+npm run codex   # codex --dangerously-bypass-approvals-and-sandbox
+npm run agy     # agy --dangerously-skip-permissions
+```
+
+**Sign in** on first launch. Both keep their credentials in a persisted volume
+(`~/.codex`, `~/.gemini`).
+
+- Codex: the browser login calls back to `localhost:1455`, which the container
+  does not expose. Use `codex login --device-auth` in `npm run shell` (enable
+  device code login in your ChatGPT security settings first), or an API key:
+  `printenv OPENAI_API_KEY | codex login --with-api-key`.
+- Antigravity CLI: `agy login --no-browser` in `npm run shell` prints a URL;
+  open it on the host and paste the code back.
+
+**MCP, instructions and skills.** Like OpenCode, each launcher registers the
+three MCP servers when it starts rather than at container start, so neither
+holds the godot-mcp connection while idle. It also links your global
+instructions (`AGENTS.md`, else `CLAUDE.md`) and `skills/` from
+`CLAUDE_USER_CONFIG_DIR`:
+
+| Feature      | Codex                                          | Antigravity CLI                     |
+| ------------ | ---------------------------------------------- | ----------------------------------- |
+| MCP servers  | `codex mcp add` into `~/.codex/config.toml`    | `agy mcp add` into `~/.gemini/config/mcp_config.json` |
+| Global rules | `~/.codex/AGENTS.md`                           | `~/.gemini/GEMINI.md`               |
+| Skills       | `~/.agents/skills/`                            | `~/.agents/skills/`                 |
+| Permissions  | `--dangerously-bypass-approvals-and-sandbox`   | `--dangerously-skip-permissions`    |
+
+Both CLIs update themselves (`codex update`, agy in the background). Headroom
+does not wrap them.
 
 ## Context Compression (Headroom)
 
@@ -777,7 +822,7 @@ Run `npm run bridge:doctor` first — it checks every link in the chain (Godot l
 
 ### "Another MCP server connected and replaced this one"
 
-The godot-mcp addon allows **only one WebSocket client at a time** — when a second client connects (e.g. OpenCode), it disconnects the first (e.g. Claude Code). Run only one AI tool against Godot at a time. OpenCode's MCP servers are now registered lazily by `npm run opencode` (not at container startup), so OpenCode does not squat the connection slot when idle. To switch tools mid-session, exit one before launching the other.
+The godot-mcp addon allows **only one WebSocket client at a time** — when a second client connects (e.g. OpenCode), it disconnects the first (e.g. Claude Code). Run only one AI tool against Godot at a time. The MCP servers of OpenCode, Codex and the Antigravity CLI are registered lazily by their `npm run` launchers (not at container startup), so they do not squat the connection slot when idle. To switch tools mid-session, exit one before launching the other.
 
 ### Container can't resolve `host.docker.internal`
 

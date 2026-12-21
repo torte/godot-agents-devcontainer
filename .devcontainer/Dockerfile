@@ -47,8 +47,8 @@ RUN SNIPPET="export PROMPT_COMMAND='history -a' && export HISTFILE=/commandhisto
 ENV DEVCONTAINER=true
 
 # Create workspace and config directories and set permissions
-RUN mkdir -p /workspace /home/node/.claude /home/node/.config/opencode /home/node/.headroom && \
-  chown -R node:node /workspace /home/node/.claude /home/node/.config /home/node/.headroom
+RUN mkdir -p /workspace /home/node/.claude /home/node/.config/opencode /home/node/.headroom /home/node/.codex /home/node/.gemini && \
+  chown -R node:node /workspace /home/node/.claude /home/node/.config /home/node/.headroom /home/node/.codex /home/node/.gemini
 
 WORKDIR /workspace
 
@@ -59,7 +59,7 @@ RUN ARCH=$(dpkg --print-architecture) && \
   rm "git-delta_${GIT_DELTA_VERSION}_${ARCH}.deb"
 
 # Install Godot headless CLI
-ARG GODOT_VERSION=4.7.2
+ARG GODOT_VERSION=4.8
 RUN wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip" -O /tmp/godot.zip && \
   unzip -q /tmp/godot.zip -d /tmp/godot && \
   mv /tmp/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 /usr/local/bin/godot && \
@@ -70,24 +70,33 @@ RUN wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERS
 COPY --chown=node:node poststart.sh /home/node/.devcontainer/poststart.sh
 COPY --chown=node:node opencode-launch.sh /home/node/.devcontainer/opencode-launch.sh
 COPY --chown=node:node claude-launch.sh /home/node/.devcontainer/claude-launch.sh
+COPY --chown=node:node codex-launch.sh /home/node/.devcontainer/codex-launch.sh
+COPY --chown=node:node agy-launch.sh /home/node/.devcontainer/agy-launch.sh
 COPY --chown=node:node headroom-enabled.sh /home/node/.devcontainer/headroom-enabled.sh
 COPY --chown=node:node audio-smoke.sh /home/node/.devcontainer/audio-smoke.sh
 COPY --chown=node:node addons /home/node/.devcontainer/addons
 COPY --chown=node:node render-doctor /home/node/.devcontainer/render-doctor
 COPY --chown=node:node godot-render.sh /usr/local/bin/godot-render
-RUN chmod +x /home/node/.devcontainer/poststart.sh /home/node/.devcontainer/opencode-launch.sh /home/node/.devcontainer/claude-launch.sh /home/node/.devcontainer/audio-smoke.sh /usr/local/bin/godot-render
+RUN chmod +x /home/node/.devcontainer/poststart.sh /home/node/.devcontainer/opencode-launch.sh /home/node/.devcontainer/claude-launch.sh /home/node/.devcontainer/codex-launch.sh /home/node/.devcontainer/agy-launch.sh /home/node/.devcontainer/audio-smoke.sh /usr/local/bin/godot-render
 
 # Set up non-root user
 USER node
 
 # Install global packages
 ENV NPM_CONFIG_PREFIX=/usr/local/share/npm-global
-ENV PATH=/home/node/.local/bin:/home/node/.opencode/bin:$PATH:/usr/local/share/npm-global/bin
+ENV PATH=/home/node/.local/bin:/home/node/.opencode/bin:/usr/local/share/agy:$PATH:/usr/local/share/npm-global/bin
 
 # Install Claude Code and opencode as the node user so their native
 # self-updaters can write to $HOME and keep the binaries current.
 RUN curl -fsSL https://claude.ai/install.sh | bash \
   && curl -fsSL https://opencode.ai/install | bash
+
+# Codex (OpenAI) and the Antigravity CLI (agy, Google). Both go outside
+# $HOME/.local: that is a persisted volume, so a binary added to it by a
+# rebuilt image would never show up in an existing container. Both locations
+# are owned by node, so `codex update` and agy's background self-update work.
+RUN npm install -g @openai/codex \
+  && curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir /usr/local/share/agy
 
 # Headroom: optional local compression proxy wrapping Claude Code and OpenCode
 # (see claude-launch.sh and opencode-launch.sh). Only installed with the build

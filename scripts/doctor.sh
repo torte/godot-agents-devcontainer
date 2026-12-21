@@ -26,7 +26,7 @@ SWITCHES=(
   "RENDER_OPENGL|$(lower "${RENDER_OPENGL:-off}")|build"
   "RENDER_VULKAN|$(lower "${RENDER_VULKAN:-off}")|build"
   "RENDER_DEFAULT|$(lower "${RENDER_DEFAULT:-opengl}")|runtime"
-  "GODOT_VERSION|${GODOT_VERSION:-4.7.2}|build"
+  "GODOT_VERSION|${GODOT_VERSION:-4.8}|build"
 )
 
 # Runs inside the container and prints NAME=value lines.

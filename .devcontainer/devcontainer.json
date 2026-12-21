@@ -5,7 +5,7 @@
     "args": {
       "TZ": "${localEnv:TZ:America/Los_Angeles}",
       "GIT_DELTA_VERSION": "0.18.2",
-      "GODOT_VERSION": "${localEnv:GODOT_VERSION:4.7.2}",
+      "GODOT_VERSION": "${localEnv:GODOT_VERSION:4.8}",
       "HEADROOM": "${localEnv:HEADROOM:off}",
       "AUDIO": "${localEnv:AUDIO:off}",
       "AUDIO_MUSIC": "${localEnv:AUDIO_MUSIC:off}",
@@ -58,7 +58,9 @@
     "source=opencode-config-${devcontainerId},target=/home/node/.config/opencode,type=volume",
     "source=godot-agents-local-${devcontainerId},target=/home/node/.local,type=volume",
     "source=godot-agents-opencode-${devcontainerId},target=/home/node/.opencode,type=volume",
-    "source=godot-agents-headroom-${devcontainerId},target=/home/node/.headroom,type=volume"
+    "source=godot-agents-headroom-${devcontainerId},target=/home/node/.headroom,type=volume",
+    "source=godot-agents-codex-${devcontainerId},target=/home/node/.codex,type=volume",
+    "source=godot-agents-gemini-${devcontainerId},target=/home/node/.gemini,type=volume"
   ],
   "containerEnv": {
     "NODE_OPTIONS": "--max-old-space-size=4096",
