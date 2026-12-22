@@ -22,6 +22,7 @@ SWITCHES=(
   "SPEECH|$(lower "${SPEECH:-off}")|build"
   "AUDIO_STEMS|$(lower "${AUDIO_STEMS:-off}")|build"
   "BLENDER|$(lower "${BLENDER:-off}")|build"
+  "MPFB|$(lower "${MPFB:-off}")|build"
   "EXPORT_TEMPLATES|$(lower "${EXPORT_TEMPLATES:-off}")|build"
   "RENDER_OPENGL|$(lower "${RENDER_OPENGL:-off}")|build"
   "RENDER_VULKAN|$(lower "${RENDER_VULKAN:-off}")|build"
@@ -42,6 +43,7 @@ echo "AUDIO_MUSIC=$(has command -v fluidsynth)"
 echo "SPEECH=$(has sh -c "command -v espeak-ng && test -f /opt/kokoro/kokoro-v1.0.onnx")"
 echo "AUDIO_STEMS=$(has command -v demucs)"
 echo "BLENDER=$(has command -v blender)"
+echo "MPFB=$(has sh -c "ls -d /opt/blender/*/extensions/system/mpfb/data/skins")"
 echo "EXPORT_TEMPLATES=$(has sh -c "ls -d /usr/local/share/godot/export_templates/*/")"
 gl=$(echo "${RENDER_OPENGL:-off}" | tr "[:upper:]" "[:lower:]")
 [ "$gl" = on ] && command -v Xvfb >/dev/null 2>&1 || gl=off

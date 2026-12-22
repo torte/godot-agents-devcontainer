@@ -91,6 +91,17 @@ arguments after `--` from `sys.argv`). Export with
 bevels, modifiers, UV unwrapping or anything trimesh lacks; otherwise trimesh
 is faster to start. Keep the script next to its output, like audio generators.
 
+`MPFB=on` (check: `ls -d /opt/blender/*/extensions/system/mpfb`) adds MPFB,
+MakeHuman's add-on, for realistic rigged people built by script. A script
+enables it first, `addon_utils.enable("bl_ext.system.mpfb", default_set=True)`
+(`--addons` on the command line fails), then imports from
+`bl_ext.system.mpfb.services`: `HumanService.create_human`, `add_builtin_rig`
+(`"game_engine"`: 53 bones, Unreal-style names), `add_mhclo_asset` and
+`set_character_skin`. Skins, clothes, hair and low-poly bodies (about 3,100
+triangles) are under `LocationService.get_mpfb_data()`. Apply the body's MASK
+modifiers before exporting, or its hidden helper geometry goes along. The
+README's "Optional: people with MPFB" has a complete script.
+
 ## Auto-reload addon
 
 The `auto_reload` editor plugin polls once a second and reloads externally

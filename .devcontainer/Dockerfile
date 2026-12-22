@@ -295,4 +295,30 @@ RUN vk=$(echo "$RENDER_VULKAN" | tr '[:upper:]' '[:lower:]') \
        apt-get update && apt-get install -y --no-install-recommends $pkgs \
        && apt-get clean && rm -rf /var/lib/apt/lists/*; \
      else echo "In-container rendering disabled (RENDER_OPENGL=off, RENDER_VULKAN=off), skipping install"; fi
+
+# Optional MPFB, MakeHuman's add-on for the headless Blender above: rigged
+# people built by script (see README "Optional: people with MPFB"). Off by
+# default, needs BLENDER=on. It goes into Blender's own system extensions, so
+# every profile has it and none has to change, and it only loads when a script
+# enables it. MakeHuman's system assets (skins, clothes, hair, low-poly
+# bodies) go into its data folder, where it looks for them. Both are pinned by
+# checksum.
+ARG MPFB=off
+ARG MPFB_VERSION=2.0.18
+ARG MPFB_SHA256=c075b3e9b94b8e5556a5f03f4653602d02ea306de08126e8f55ed6dee28a2dad
+ARG MAKEHUMAN_ASSETS_SHA256=b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107
+RUN case "$(echo "$MPFB" | tr '[:upper:]' '[:lower:]')" in \
+    on) if [ ! -x /opt/blender/blender ]; then echo "MPFB=on needs BLENDER=on" >&2; exit 1; fi \
+      && ext="/opt/blender/${BLENDER_VERSION%.*}/extensions/system/mpfb" \
+      && wget -q "https://extensions.blender.org/download/sha256:${MPFB_SHA256}/add-on-mpfb-v${MPFB_VERSION}.zip" -O /tmp/mpfb.zip \
+      && wget -q "https://files.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip" -O /tmp/makehuman.zip \
+      && printf '%s  %s\n' "$MPFB_SHA256" /tmp/mpfb.zip "$MAKEHUMAN_ASSETS_SHA256" /tmp/makehuman.zip | sha256sum -c - \
+      && mkdir -p "$ext" \
+      && unzip -q /tmp/mpfb.zip -d "$ext" \
+      && unzip -q /tmp/makehuman.zip -d "$ext/data" \
+      && chmod -R a+rX "$ext" \
+      && rm /tmp/mpfb.zip /tmp/makehuman.zip ;; \
+    off|"") echo "MPFB disabled (MPFB=off), skipping install" ;; \
+    *) echo "Unknown MPFB '$MPFB' (expected on or off)" >&2; exit 1 ;; \
+  esac
 USER node

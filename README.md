@@ -17,6 +17,7 @@ Ideal for indie or solo game developers, which simply would like solid tooling w
 - **In-container rendering** _(optional, off by default)_ — OpenGL via Xvfb and Mesa, so Godot can draw real frames for screenshots and videos without a host display. See [Optional: rendering in the container](#optional-rendering-in-the-container)
 - **Asset generation tools** — ImageMagick, FFmpeg, Python/Pillow, trimesh, gltf-transform, obj2gltf, fbx2gltf
 - **Headless Blender** _(optional, off by default)_ — The official Blender LTS build for scripted modelling and glTF export (`blender --background --python`), see [Optional: headless Blender](#optional-headless-blender)
+- **MPFB** _(optional, off by default)_ — MakeHuman's Blender add-on with its standard skins, clothes and hair, for rigged people built by script, see [Optional: people with MPFB](#optional-people-with-mpfb)
 - **Audio tools** _(optional, off by default)_ — Procedural sound effects (numpy/scipy, pedalboard, pyo, jsfxr) and MIDI music rendering (FluidSynth with two General MIDI soundfonts), see [Optional: audio tools](#optional-audio-tools)
 - **[Headroom](https://github.com/headroomlabs-ai/headroom)** _(optional, off by default)_ — Local compression proxy wrapping Claude Code and OpenCode, reducing token usage without sending anything off-machine (usage beacon disabled)
 
@@ -476,6 +477,76 @@ Arguments after `--` reach the script as `sys.argv`. Export with
 result with `gltf-transform validate`. Blender renders nothing here; for
 pictures of the result, import it into Godot and capture that (see the
 rendering section below).
+
+## Optional: people with MPFB
+
+[MPFB](https://static.makehumancommunity.org/mpfb.html) is MakeHuman as a
+Blender add-on: it builds a realistic, rigged person from a few numbers (sex,
+age, build, height) plus a skin, hair and clothes. `MPFB=on` adds it to the
+headless Blender above, together with MakeHuman's system assets. It needs
+`BLENDER=on` and is **off by default** because it adds about 370 MB.
+
+```bash
+# .env
+BLENDER=on
+MPFB=on
+```
+
+```bash
+npm run build && npm run up
+```
+
+The add-on only loads when a script enables it, so other Blender scripts
+are not affected. This one writes a man in work clothes to `/tmp/person.glb`
+(`blender --background --python-exit-code 1 --python make_person.py`):
+
+```python
+import addon_utils
+import bpy
+
+# In the script, not with --addons: MPFB needs an entry in the preferences.
+addon_utils.enable("bl_ext.system.mpfb", default_set=True)
+from bl_ext.system.mpfb.services.humanservice import HumanService
+from bl_ext.system.mpfb.services.locationservice import LocationService
+from bl_ext.system.mpfb.services.targetservice import TargetService
+
+data = LocationService.get_mpfb_data()
+for obj in list(bpy.data.objects):  # the default cube, camera and light
+    bpy.data.objects.remove(obj)
+
+shape = TargetService.get_default_macro_info_dict()
+shape.update(gender=1.0, age=0.6, muscle=0.7)  # each 0 to 1, gender 0 is female
+body = HumanService.create_human(macro_detail_dict=shape)
+HumanService.add_builtin_rig(body, "game_engine")  # 53 bones, Unreal-style names
+for kind, asset in (
+    ("Eyes", "eyes/low-poly/low-poly.mhclo"),
+    ("Hair", "hair/short02/short02.mhclo"),
+    ("Clothes", "clothes/male_worksuit01/male_worksuit01.mhclo"),
+):
+    HumanService.add_mhclo_asset(f"{data}/{asset}", body, asset_type=kind, subdiv_levels=0)
+skin = f"{data}/skins/middleage_caucasian_male/middleage_caucasian_male.mhmat"
+HumanService.set_character_skin(skin, body, skin_type="GAMEENGINE")
+
+# Masks hide the body's helper geometry and what the clothes cover. Apply
+# them, or the export carries all of it (shape keys have to go first).
+body.shape_key_add(name="final", from_mix=True)
+body.shape_key_clear()
+bpy.context.view_layer.objects.active = body
+for name in [m.name for m in body.modifiers if m.type == "MASK"]:
+    bpy.ops.object.modifier_apply(modifier=name)
+bpy.ops.export_scene.gltf(filepath="/tmp/person.glb", export_format="GLB")
+```
+
+- **Assets** are in `/opt/blender/*/extensions/system/mpfb/data`: `skins`,
+  `clothes`, `hair`, `eyes`, `eyebrows`, `eyelashes`, `teeth` and
+  `proxymeshes`.
+- **Triangles:** the body has about 27,000 before masks. For a light one
+  (about 3,100), add `proxymeshes/male1591/male1591.proxy` or
+  `proxymeshes/female1605/female1605.proxy` with asset type `"Proxymeshes"`,
+  apply its masks too, and leave the full body out of the export.
+- **Licences:** the add-on is GPL-3.0-or-later, a tool like Blender itself. The
+  assets it ships and MakeHuman's system assets are CC0, so exported people
+  can go into any project.
 
 ## Optional: export templates
 
